@@ -1,0 +1,10 @@
+{
+  "nicknames": [],
+  "comment": {
+    "enabled": false,
+    "text": ""
+  },
+  "schedule": {
+    "interval_min": 60
+  }
+}
