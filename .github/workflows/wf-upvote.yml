@@ -35,6 +35,7 @@ jobs:
         env:
           WF_ID: ${{ secrets.WF_ID }}
           WF_PW: ${{ secrets.WF_PW }}
+          WF_NICK: ${{ secrets.WF_NICK }}
           WF_CONFIG: config.json
           WF_ONCE: "1"
           WF_STATE_FILE: data/state.json
