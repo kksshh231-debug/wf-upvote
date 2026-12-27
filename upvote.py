@@ -134,26 +134,27 @@ def save_state(state):
 
 # ---------------------------------------------------------------- 로그인
 def login(session):
-    session.get(f"{BASE}/index.php?mid=home&act=dispMemberLoginForm", timeout=20)
-    # 실제 로그인 폼( fo_member_login )과 같은 항목으로 보냅니다. 캡차는 없습니다.
-    r = session.post(
-        f"{BASE}/index.php?act=procMemberLogin",
-        data={
-            "act": "procMemberLogin",
-            "mid": "home",
-            "vid": "",
-            "ruleset": "@login",
-            "error_return_url": "/index.php?mid=home&act=dispMemberLoginForm",
-            "success_return_url": "",
-            "xe_validator_id": "modules/member/skins",
-            "user_id": ID,
-            "password": PW,
-        },
-        timeout=20,
-        allow_redirects=True,
-    )
+    r0 = session.get(f"{BASE}/index.php?mid=home&act=dispMemberLoginForm", timeout=20)
+    # 실제 로그인 폼의 숨은 항목(xe_validator_id 등)을 그대로 읽어 와서 보냅니다. 캡차는 없습니다.
+    data = {}
+    m = re.search(r"<form[^>]*procMemberLogin[^>]*>(.*?)</form>", r0.text or "", re.S)
+    if m:
+        for tag in re.findall(r"<input[^>]+>", m.group(1)):
+            nm = re.search(r'name="([^"]+)"', tag)
+            if not nm:
+                continue
+            name = nm.group(1)
+            if name in ("user_id", "password"):
+                continue
+            vm = re.search(r'value="([^"]*)"', tag)
+            data[name] = (vm.group(1) if vm else "").replace("&amp;", "&")
+    data.setdefault("act", "procMemberLogin")
+    data.setdefault("mid", "home")
+    data["user_id"] = ID
+    data["password"] = PW
+    r = session.post(f"{BASE}/index.php?act=procMemberLogin", data=data, timeout=20, allow_redirects=True)
     page = session.get(f"{BASE}/index.php?mid=free", timeout=20).text
-    ok = ("dispMemberLogout" in page) or ("procMemberLogout" in page)
+    ok = ("dispMemberLogout" in page) or ("fo_login_widget" not in page)
     if not ok:
         log.warning("로그인 확인 실패 (응답 일부: %s)", (r.text or "")[:120].replace("\n", " "))
     return ok
