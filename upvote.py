@@ -134,7 +134,8 @@ def save_state(state):
 
 # ---------------------------------------------------------------- 로그인
 def login(session):
-    r0 = session.get(f"{BASE}/index.php?mid=home&act=dispMemberLoginForm", timeout=20)
+    form_url = f"{BASE}/index.php?mid=home&act=dispMemberLoginForm"
+    r0 = session.get(form_url, timeout=20)
     # 실제 로그인 폼의 숨은 항목(xe_validator_id 등)을 그대로 읽어 와서 보냅니다. 캡차는 없습니다.
     data = {}
     m = re.search(r"<form[^>]*procMemberLogin[^>]*>(.*?)</form>", r0.text or "", re.S)
@@ -152,11 +153,21 @@ def login(session):
     data.setdefault("mid", "home")
     data["user_id"] = ID
     data["password"] = PW
-    r = session.post(f"{BASE}/index.php?act=procMemberLogin", data=data, timeout=20, allow_redirects=True)
+    r = session.post(
+        f"{BASE}/index.php?act=procMemberLogin",
+        data=data,
+        headers={"Referer": form_url, "Origin": BASE},
+        timeout=20,
+        allow_redirects=True,
+    )
     page = session.get(f"{BASE}/index.php?mid=free", timeout=20).text
     ok = ("dispMemberLogout" in page) or ("fo_login_widget" not in page)
     if not ok:
-        log.warning("로그인 확인 실패 (응답 일부: %s)", (r.text or "")[:120].replace("\n", " "))
+        msg = ""
+        mm = re.search(r'<div class="message error">\s*<p>([^<]+)', r.text or "")
+        if mm:
+            msg = " — " + mm.group(1).strip()
+        log.warning("로그인 확인 실패%s (응답 일부: %s)", msg, (r.text or "")[:120].replace("\n", " "))
     return ok
 
 
