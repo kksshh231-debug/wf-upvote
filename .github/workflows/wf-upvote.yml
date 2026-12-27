@@ -1,0 +1,45 @@
+name: 윈도우포럼 닉네임 댓글 추천
+
+on:
+  schedule:
+    # 매시 17분 (UTC 기준 = 한국 시간도 같은 분)
+    - cron: "17 * * * *"
+  workflow_dispatch:   # 깃허브 Actions 화면에서 'Run workflow' 로 직접 실행
+
+permissions:
+  contents: read
+
+jobs:
+  upvote:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 필요한 라이브러리 설치
+        run: pip install --no-cache-dir requests beautifulsoup4
+
+      - name: 추천한 댓글 기록 불러오기
+        uses: actions/cache@v4
+        with:
+          path: data/state.json
+          key: wf-state-${{ github.run_id }}
+          restore-keys: |
+            wf-state-
+
+      - name: 한 바퀴 실행
+        env:
+          WF_ID: ${{ secrets.WF_ID }}
+          WF_PW: ${{ secrets.WF_PW }}
+          WF_CONFIG: config.json
+          WF_ONCE: "1"
+          WF_STATE_FILE: data/state.json
+          WF_DRY_RUN: "0"
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python upvote.py
